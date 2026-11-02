@@ -1,21 +1,14 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Knob from '$lib/components/ui/Knob.svelte';
-	import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
-	import Segmented from '$lib/components/ui/Segmented.svelte';
 	import type { Party } from '$lib/party.svelte';
-	import { CONTROLS } from '../mixer/controls';
-	import { SINGER_HELP, STARTING_POINTS, currentStartingPoint, type SingerControlId, type StartingPointId } from '../mixer/singerSound';
+	import { STARTING_POINTS, currentStartingPoint } from '../mixer/singerSound';
 	import { createSingerSoundClient } from './singerSoundClient.svelte';
+	import { echoAmount, reverbAmount, withEcho, withReverb } from './simpleSound';
 	import { soundStatus, type SoundStatus } from './soundStatus';
 
 	let { party }: { party: Party } = $props();
 
-	const GROUPS: { label: string; ids: SingerControlId[] }[] = [
-		{ label: 'Echo', ids: ['echoTime', 'echoLevel'] },
-		{ label: 'Reverb', ids: ['reverbSize', 'reverbTime', 'reverbDamping', 'reverbEarly', 'reverbTail'] }
-	];
 	const STATUS_TEXT: Record<SoundStatus, string> = {
 		live: 'You’re on, changes play live',
 		saved: 'Used for your songs',
@@ -32,49 +25,57 @@
 	const status = $derived(soundStatus(party.state, party.ownerTag, client.stage));
 	const isLocked = $derived(status === 'reset');
 
-	function choose(next: StartingPointId | 'custom') {
-		if (next !== 'custom') client.choose(next);
-	}
+	const amountOf = (event: Event) => Number((event.currentTarget as HTMLInputElement).value);
 </script>
 
-<div>
-	<p class="status" role="status">{STATUS_TEXT[status]}</p>
-	{#if client.house && client.values}
-		{@const house = client.house}
-		{@const values = client.values}
-		<div class={['controls', isLocked && 'locked']} inert={isLocked}>
-			<Segmented
-				label="Starting point"
-				value={currentStartingPoint(values) ?? 'custom'}
-				onchange={choose}
-				options={STARTING_POINTS.map((point) => ({ value: point.id, label: point.name }))}
-			/>
-			{#each GROUPS as group (group.label)}
-				<section>
-					<SectionHeader label={group.label} />
-					<ul>
-						{#each group.ids as id (id)}
-							<li>
-								<Knob
-									value={values[id]}
-									range={CONTROLS[id]}
-									defaultValue={house[id]}
-									label={CONTROLS[id].label}
-									unit={CONTROLS[id].unit}
-									onchange={(next) => client.set(id, next)}
-								/>
-								<p class="help">{SINGER_HELP[id]}</p>
-							</li>
-						{/each}
-					</ul>
-				</section>
+<p class="status" role="status">{STATUS_TEXT[status]}</p>
+{#if client.values}
+	{@const values = client.values}
+	{@const chosen = currentStartingPoint(values)}
+	<div class={['controls', isLocked && 'locked']} inert={isLocked}>
+		<div class="presets" role="radiogroup" aria-label="Starting point">
+			{#each STARTING_POINTS as point (point.id)}
+				<button
+					type="button"
+					class="preset"
+					role="radio"
+					aria-checked={chosen === point.id}
+					onclick={() => client.choose(point.id)}
+				>
+					<span class="name">{point.name}</span>
+					<span class="blurb">{point.blurb}</span>
+				</button>
 			{/each}
 		</div>
-		<div class="reset">
-			<Button variant="ghost" size="sm" onclick={client.reset}>Reset</Button>
-		</div>
-	{/if}
-</div>
+		<label class="slider">
+			<span>Echo</span>
+			<input
+				type="range"
+				min="0"
+				max="100"
+				value={echoAmount(values)}
+				oninput={(event) => client.set('echoLevel', withEcho(amountOf(event)).echoLevel)}
+			/>
+		</label>
+		<label class="slider">
+			<span>Reverb</span>
+			<input
+				type="range"
+				min="0"
+				max="100"
+				value={reverbAmount(values)}
+				oninput={(event) => {
+					const next = withReverb(values, amountOf(event));
+					client.set('reverbTail', next.reverbTail);
+					client.set('reverbEarly', next.reverbEarly);
+				}}
+			/>
+		</label>
+	</div>
+	<div class="reset">
+		<Button variant="ghost" size="sm" onclick={client.reset}>Reset</Button>
+	</div>
+{/if}
 
 <style>
 	.status {
@@ -91,23 +92,47 @@
 	.locked {
 		opacity: 0.4;
 	}
-	ul {
+	.presets {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--sp-2);
+	}
+	.preset {
 		display: flex;
 		flex-direction: column;
-		gap: var(--sp-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		gap: 2px;
+		min-height: var(--tap);
+		padding: var(--sp-2) var(--sp-3);
+		text-align: left;
+		color: var(--ink-hi);
+		background: var(--s2);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		cursor: pointer;
 	}
-	li {
-		display: flex;
+	.preset[aria-checked='true'] {
+		border-color: var(--accent);
+		box-shadow: inset 0 0 0 1px var(--accent);
+	}
+	.name {
+		font-weight: 700;
+	}
+	.blurb {
+		font-size: var(--fs-xs);
+		color: var(--ink-mid);
+	}
+	.slider {
+		display: grid;
+		grid-template-columns: 4.5rem 1fr;
 		align-items: center;
 		gap: var(--sp-3);
+		min-height: var(--tap);
+		font-size: var(--fs-sm);
+		font-weight: 700;
 	}
-	.help {
-		margin: 0;
-		font-size: var(--fs-xs);
-		color: var(--ink-low);
+	.slider input {
+		width: 100%;
+		accent-color: var(--accent);
 	}
 	.reset {
 		display: flex;

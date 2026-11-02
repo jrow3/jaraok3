@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PARAMS, clampControl, type ControlId } from './controls';
 import {
-	SINGER_CONTROL_IDS,
-	SINGER_HELP,
 	STARTING_POINTS,
 	currentStartingPoint,
 	houseValues,
@@ -36,8 +34,5 @@ describe('starting points', () => {
 		const hall = STARTING_POINTS.find((point) => point.id === 'hall')!.values;
 		expect(currentStartingPoint(hall)).toBe('hall');
 		expect(currentStartingPoint({ ...hall, reverbTail: hall.reverbTail - 1 })).toBeNull();
-	});
-	it('has help text for every singer control', () => {
-		for (const id of SINGER_CONTROL_IDS) expect(SINGER_HELP[id].length).toBeGreaterThan(10);
 	});
 });

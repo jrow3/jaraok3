@@ -34,38 +34,32 @@ export const houseValues = (params: MixerParams): SingerValues =>
 
 export const withSinger = (house: SingerValues, sound: SingerSound): SingerValues => ({ ...house, ...sound });
 
-export const SINGER_HELP: Record<SingerControlId, string> = {
-	echoTime: 'How long before your voice repeats. Short sounds like a 50s slapback, long like a canyon.',
-	echoLevel: 'How loud the repeat is. All the way down turns the echo off.',
-	reverbSize: 'How big the space sounds, from a closet to an arena.',
-	reverbTime: 'How long the room keeps ringing after you stop.',
-	reverbDamping: 'Higher softens the bright ring of the reverb, like a room full of curtains.',
-	reverbEarly: 'The first quick bounces off nearby walls. More makes you sound closer to them.',
-	reverbTail: 'The long wash after the first bounces. More makes the room sound bigger and wetter.'
-};
-
 export type StartingPointId = 'dry' | 'room' | 'hall' | 'slapback';
 
 // Starting values to tune by ear; each one sets all seven knobs so they never depend on the house setting.
-export const STARTING_POINTS: { id: StartingPointId; name: string; values: SingerValues }[] = [
+export const STARTING_POINTS: { id: StartingPointId; name: string; blurb: string; values: SingerValues }[] = [
 	{
 		id: 'dry',
 		name: 'Dry',
+		blurb: 'Just your voice',
 		values: { echoTime: 0.25, echoLevel: -60, reverbSize: 30, reverbTime: 1.5, reverbDamping: 0.5, reverbEarly: -70, reverbTail: -70 }
 	},
 	{
 		id: 'room',
 		name: 'Room',
+		blurb: 'A little space, like a small club',
 		values: { echoTime: 0.25, echoLevel: -60, reverbSize: 12, reverbTime: 0.8, reverbDamping: 0.6, reverbEarly: -12, reverbTail: -20 }
 	},
 	{
 		id: 'hall',
 		name: 'Hall',
+		blurb: 'Big and ringing, like a concert hall',
 		values: { echoTime: 0.25, echoLevel: -60, reverbSize: 80, reverbTime: 3, reverbDamping: 0.4, reverbEarly: -14, reverbTail: -10 }
 	},
 	{
 		id: 'slapback',
 		name: 'Slapback',
+		blurb: 'A quick 50s echo',
 		values: { echoTime: 0.12, echoLevel: -12, reverbSize: 15, reverbTime: 0.8, reverbDamping: 0.6, reverbEarly: -18, reverbTail: -24 }
 	}
 ];
