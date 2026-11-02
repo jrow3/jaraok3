@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import Button from '$lib/components/ui/Button.svelte';
-	import Icon from '$lib/components/ui/Icon.svelte';
 	import Knob from '$lib/components/ui/Knob.svelte';
 	import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
 	import Segmented from '$lib/components/ui/Segmented.svelte';
@@ -38,8 +37,7 @@
 	}
 </script>
 
-<details class="your-sound fine-tune">
-	<summary>Your sound<span class="chevron"><Icon name="chev-down" size={14} /></span></summary>
+<div>
 	<p class="status" role="status">{STATUS_TEXT[status]}</p>
 	{#if client.house && client.values}
 		{@const house = client.house}
@@ -76,38 +74,9 @@
 			<Button variant="ghost" size="sm" onclick={client.reset}>Reset</Button>
 		</div>
 	{/if}
-</details>
+</div>
 
 <style>
-	.your-sound {
-		margin-bottom: var(--sp-4);
-	}
-	.fine-tune summary {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		min-height: var(--tap);
-		list-style: none;
-		cursor: pointer;
-		border-top: 1px solid var(--line-soft);
-		margin-top: var(--sp-3);
-		font-size: var(--fs-sm);
-		font-weight: 700;
-		color: var(--ink-mid);
-	}
-	.fine-tune summary::-webkit-details-marker {
-		display: none;
-	}
-	.fine-tune[open] summary {
-		margin-bottom: var(--sp-3);
-	}
-	.chevron {
-		display: grid;
-		transition: transform var(--t-base) var(--ease);
-	}
-	.fine-tune[open] .chevron {
-		transform: rotate(180deg);
-	}
 	.status {
 		margin: 0 0 var(--sp-3);
 		font-size: var(--fs-sm);
@@ -144,10 +113,5 @@
 		display: flex;
 		justify-content: flex-end;
 		margin-top: var(--sp-3);
-	}
-	@media (hover: hover) {
-		.fine-tune summary:hover {
-			color: var(--ink-hi);
-		}
 	}
 </style>

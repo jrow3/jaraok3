@@ -1,8 +1,11 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import Button from '$lib/components/ui/Button.svelte';
-	import PhoneThemeCards from './PhoneThemeCards.svelte';
+	import { tick, type Snippet } from 'svelte';
+	import Button from './Button.svelte';
+	import type { IconName } from './Icon.svelte';
 
+	let { title, icon, children }: { title: string; icon: IconName; children: Snippet } = $props();
+
+	const FOCUSABLE = 'button:not([disabled]), [href], input, [tabindex]:not([tabindex="-1"])';
 	const titleId = $props.id();
 	let isOpen = $state(false);
 	let dialog = $state<HTMLDivElement>();
@@ -12,7 +15,7 @@
 		trigger = event.currentTarget as HTMLButtonElement;
 		isOpen = true;
 		await tick();
-		dialog!.querySelector('button')!.focus();
+		dialog!.querySelector<HTMLElement>(FOCUSABLE)!.focus();
 	}
 
 	function close() {
@@ -22,9 +25,9 @@
 
 	// aria-modal hides the page from screen readers, but Tab would still walk into it.
 	function keepFocusInside(event: KeyboardEvent) {
-		const buttons = dialog!.querySelectorAll('button');
-		const first = buttons[0];
-		const last = buttons[buttons.length - 1];
+		const focusable = dialog!.querySelectorAll<HTMLElement>(FOCUSABLE);
+		const first = focusable[0];
+		const last = focusable[focusable.length - 1];
 		const edge = event.shiftKey ? first : last;
 		if (document.activeElement !== edge && document.activeElement !== dialog) return;
 		event.preventDefault();
@@ -40,15 +43,15 @@
 
 <svelte:window {onkeydown} />
 
-<Button iconOnly icon="palette" label="Theme for this phone" aria-expanded={isOpen} onclick={open} />
+<Button iconOnly {icon} label={title} aria-expanded={isOpen} onclick={open} />
 {#if isOpen}
 	<button type="button" class="scrim" tabindex="-1" aria-label="Close" onclick={close}></button>
 	<div class="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabindex="-1" bind:this={dialog}>
 		<div class="sheet-head">
-			<h2 class="eyebrow" id={titleId}>Theme for this phone</h2>
+			<h2 class="eyebrow" id={titleId}>{title}</h2>
 			<Button iconOnly icon="x" label="Close" onclick={close} />
 		</div>
-		<PhoneThemeCards />
+		{@render children()}
 	</div>
 {/if}
 

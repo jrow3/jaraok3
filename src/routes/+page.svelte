@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { connectParty, type PartyActionError } from '$lib/party.svelte';
 	import { toast } from '$lib/toast.svelte';
@@ -20,8 +19,7 @@
 	import SuggestedForYou from '$lib/features/guest/SuggestedForYou.svelte';
 	import { listMySongs } from '$lib/features/guest/mySongs';
 	import { createNextAlert } from '$lib/features/guest/nextAlert.svelte';
-	import YourSoundCard from '$lib/features/singer-sound/YourSoundCard.svelte';
-	import ThemePicker from '$lib/themes/ThemePicker.svelte';
+	import GuestSettings from '$lib/features/guest/GuestSettings.svelte';
 	import type { QueueItem } from '$lib/types';
 
 	const SINGER_KEY = 'karaoke:singer';
@@ -156,7 +154,7 @@
 			{#if isNameKnown && !isEditingName}
 				<Chip label={singer} icon="mic" trailingIcon="edit" onclick={editName} />
 			{/if}
-			<span class="theme-slot"><ThemePicker /></span>
+			<span class="settings-slot"><GuestSettings {party} {nextAlert} /></span>
 		</span>
 	</header>
 	{#if !isNameKnown}
@@ -177,12 +175,8 @@
 				onremove={removeMine}
 				isHolding={party.state.hold !== null}
 				onend={endMine}
-				isVibrationShown={nextAlert.isSwitchShown}
-				isVibrationOn={nextAlert.isPhoneOn}
-				onvibrationchange={nextAlert.setPhoneOn}
 			/>
 		{/if}
-		{#if page.data.features.isMixerOn}<YourSoundCard {party} />{/if}
 		<GuestSearch
 			{party}
 			{singer}
@@ -221,8 +215,8 @@
 		gap: var(--sp-1);
 		min-width: 0;
 	}
-	/* A long name chip must squeeze itself, never the 44px palette button. */
-	.theme-slot {
+	/* A long name chip must squeeze itself, never the 44px settings button. */
+	.settings-slot {
 		display: flex;
 		flex: none;
 	}

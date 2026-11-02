@@ -4,6 +4,8 @@ import { fetchPartySettings } from './partySettings';
 
 const PHONE_SWITCH_KEY = 'karaoke:vibrate';
 
+export type NextAlert = ReturnType<typeof createNextAlert>;
+
 // The buzz needs both switches on: the host's, for the whole party, and this phone's own.
 export function createNextAlert() {
 	let canVibrate = $state(false);

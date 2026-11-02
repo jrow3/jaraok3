@@ -2,7 +2,6 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Icon from '$lib/components/ui/Icon.svelte';
 	import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
-	import Switch from '$lib/components/ui/Switch.svelte';
 	import SpotlightFlourish from '$lib/themes/flourishes/SpotlightFlourish.svelte';
 	import { statusLabel, type MySong, type MySongStatus } from './mySongs';
 
@@ -26,10 +25,7 @@
 		undoIds,
 		onremove,
 		isHolding,
-		onend,
-		isVibrationShown,
-		isVibrationOn,
-		onvibrationchange
+		onend
 	}: {
 		songs: MySong[];
 		isPlaying: boolean;
@@ -39,9 +35,6 @@
 		/** The song on stage is still waiting to start: there's nothing to end yet. */
 		isHolding: boolean;
 		onend: (id: string) => void;
-		isVibrationShown: boolean;
-		isVibrationOn: boolean;
-		onvibrationchange: (isOn: boolean) => void;
 	} = $props();
 
 	let isConfirmingEnd = $state(false);
@@ -101,12 +94,6 @@
 			</li>
 		{/each}
 	</ul>
-	{#if isVibrationShown}
-		<div class="vibration">
-			<span>Vibrate when I’m next</span>
-			<Switch checked={isVibrationOn} onchange={onvibrationchange} label="Vibrate when I’m next" />
-		</div>
-	{/if}
 </section>
 
 <style>
@@ -240,16 +227,5 @@
 	.status-bad {
 		color: var(--bad-soft);
 		background: var(--bad-a14);
-	}
-	.vibration {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--sp-3);
-		margin-top: var(--sp-3);
-		padding-top: var(--sp-3);
-		border-top: 1px solid var(--line-soft);
-		font-size: var(--fs-sm);
-		color: var(--ink-mid);
 	}
 </style>
