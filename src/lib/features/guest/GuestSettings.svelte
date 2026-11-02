@@ -15,9 +15,16 @@
 	{#if nextAlert.isSwitchShown}
 		<section>
 			<div class="row">
-				<span>Vibrate when I’m next</span>
-				<Switch checked={nextAlert.isPhoneOn} onchange={nextAlert.setPhoneOn} label="Vibrate when I’m next" />
+				<span>Buzz me when I’m next</span>
+				<Switch checked={nextAlert.isOn} onchange={nextAlert.setOn} label="Buzz me when I’m next" />
 			</div>
+			{#if nextAlert.isPageOnly}
+				<p class="hint">Only while this page is open. Open the party’s https address to get buzzed with your screen off.</p>
+			{/if}
+		</section>
+	{:else if nextAlert.needsHomeScreen}
+		<section>
+			<p class="hint">To get buzzed when you’re next, tap Share, then Add to Home Screen, and open the party from there.</p>
 		</section>
 	{/if}
 	<section>
@@ -46,5 +53,10 @@
 		min-height: var(--tap);
 		font-size: var(--fs-sm);
 		color: var(--ink-hi);
+	}
+	.hint {
+		margin: 0;
+		font-size: var(--fs-xs);
+		color: var(--ink-mid);
 	}
 </style>

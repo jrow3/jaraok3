@@ -28,7 +28,7 @@
 	const UNDO_WINDOW_MS = 5000;
 
 	const party = connectParty('guest');
-	const nextAlert = createNextAlert();
+	const nextAlert = createNextAlert(party);
 	const phases = $state<Record<string, AddPhase>>({});
 	const adds = createAddTracker(phases);
 

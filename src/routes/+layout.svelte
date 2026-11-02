@@ -11,6 +11,7 @@
 <svelte:head>
 	<title>{page.data.features.appName}</title>
 	<link rel="icon" href={favicon} />
+	<link rel="manifest" href="/manifest.webmanifest" />
 </svelte:head>
 
 {@render children()}

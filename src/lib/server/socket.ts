@@ -10,13 +10,16 @@ import { songHoldMs, getSettings, displaySettings } from './settings';
 import { onSettingsSaved } from './settingsSaved';
 import { verifyToken, COOKIE_NAME } from './auth';
 import { mayDo, cookieValue, ownerTagFor, grantedRole, type Caller, type PartyAction } from './permissions';
-import { toAddInput, toRequeueInput, toIdList, toId, toSinger, toUndoRemoval, toProgress } from './validate';
+import { toAddInput, toRequeueInput, toIdList, toId, toSinger, toUndoRemoval, toProgress, toPushSubscription } from './validate';
 import { reply } from './reply';
 import { attachSystem } from './system';
 import { readFeatures } from './features';
 import { createMixer, MIXER_EVENTS } from './mixer';
 import { mixerStore } from './mixerStore';
 import { holdTimer } from './holdTimer';
+import { createNextUpWatch } from './nextUp';
+import { pushNextUp } from './nextPush';
+import { dropPushSubscription, savePushSubscription, vapidKeys } from './pushStore';
 
 // One party per running server. Every view connects here; the server owns the
 // truth and broadcasts a fresh snapshot on each change.
@@ -88,13 +91,17 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 	const features = readFeatures();
 	const server = new Server(httpServer, { path: '/ws', serveClient: false });
 	io = server;
+	const watchNextUp = createNextUpWatch();
 	// Every change goes through here, so whichever event started a hold (a song that
-	// ended, a skip, a song that failed) also schedules its end.
+	// ended, a skip, a song that failed) also schedules its end, and whichever moved a
+	// song up to next buzzes its singer's phone.
 	const broadcast = () => {
 		const snapshot = party.snapshot();
 		io?.emit('state', snapshot);
 		mixer?.setStage(snapshot);
 		if (snapshot.hold) endHoldLater(snapshot.hold.until);
+		const nextUp = watchNextUp(snapshot);
+		if (nextUp) void safely('next-up push', () => pushNextUp(getDb(), nextUp));
 	};
 	const endHoldLater = holdTimer(party, broadcast);
 	// TVs follow the host's display choices as they're saved, without a reload.
@@ -301,6 +308,19 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 			if (!party.queued(id)) return reply(ack, { ok: false, error: 'stale' });
 			party.remove(id);
 			broadcast();
+			reply(ack, { ok: true, data: undefined });
+		});
+		// A phone's own buzz when its song is next. Stored under the caller's tag, so no
+		// phone can sign up, or sign off, another.
+		on('push:key', (_: unknown, ack?: unknown) => reply(ack, { ok: true, data: vapidKeys(getDb()).publicKey }));
+		on('push:subscribe', (raw: unknown, ack?: unknown) => {
+			const subscription = toPushSubscription(raw);
+			if (!subscription) return reply(ack, { ok: false, error: 'invalid' });
+			savePushSubscription(getDb(), caller.ownerTag, subscription);
+			reply(ack, { ok: true, data: undefined });
+		});
+		on('push:unsubscribe', (_: unknown, ack?: unknown) => {
+			dropPushSubscription(getDb(), caller.ownerTag);
 			reply(ack, { ok: true, data: undefined });
 		});
 		on('playback:unskip', (raw: unknown, ack?: unknown) => {

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { toAddInput, toRequeueInput, toIdList, toId, toSinger, toUndoRemoval, toProgress } from './validate';
+import { toAddInput, toRequeueInput, toIdList, toId, toSinger, toUndoRemoval, toProgress, toPushSubscription } from './validate';
 
 const validLocal = {
 	artist: 'Artist',
@@ -194,5 +194,33 @@ describe('toProgress', () => {
 		expect(toProgress({ id: 'a1', time: 1, duration: Number.POSITIVE_INFINITY })).toBeNull();
 		expect(toProgress({ id: 'a1', time: '1', duration: 200 })).toBeNull();
 		expect(toProgress({ time: 1, duration: 200 })).toBeNull();
+	});
+});
+
+describe('toPushSubscription', () => {
+	const keys = { p256dh: 'BKey', auth: 'secret' };
+
+	test('takes a subscription from a browser push service, and only its endpoint and keys', () => {
+		const chrome = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', expirationTime: null, keys };
+		expect(toPushSubscription(chrome)).toEqual({ endpoint: chrome.endpoint, keys });
+		expect(toPushSubscription({ endpoint: 'https://wns2-by3p.notify.windows.com/w/?token=x', keys })).not.toBeNull();
+	});
+
+	test('refuses an endpoint that would point the server anywhere else', () => {
+		for (const endpoint of [
+			'http://fcm.googleapis.com/fcm/send/abc',
+			'https://192.168.1.10/push',
+			'https://fcm.googleapis.com.evil.example/x',
+			'https://evilfcm.googleapis.com.example/x',
+			'https://fcm.googleapis.com:8443/x',
+			'not a url'
+		]) {
+			expect(toPushSubscription({ endpoint, keys }), endpoint).toBeNull();
+		}
+	});
+
+	test('refuses a subscription without both keys', () => {
+		expect(toPushSubscription({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'BKey' } })).toBeNull();
+		expect(toPushSubscription(null)).toBeNull();
 	});
 });

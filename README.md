@@ -133,6 +133,10 @@ Practical notes:
 - If you publish the guest page through a reverse proxy or tunnel, keep the display on a LAN URL so
   media never leaves the house: only the display ever streams audio/video. Set `JOIN_URL` to the
   public address.
+- Guests can ask to be buzzed when their song is next, even with the screen off. That uses web push,
+  which browsers only allow over https (so through the tunnel or proxy, not the LAN address), and
+  on an iPhone only once the page is added to the Home Screen. The server needs internet access to
+  reach the browsers' push services. Elsewhere the phone buzzes only while the page is open.
 - The library is mounted read-only; only `downloads/` is writable.
 - On-demand YouTube downloading exists because some channels block embedding. Make sure your use of
   it complies with YouTube's terms and your local law; `DOWNLOADS=off` turns it off.

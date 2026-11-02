@@ -170,6 +170,8 @@ export function connectParty(role: Role, initialDisplay: DisplaySettings = DEFAU
 		mixer: <T>(event: `mixer:${string}`, payload: unknown = null) => call<T>(event, payload),
 		/** This phone's own echo and reverb (see src/lib/server/mixer.ts). */
 		singer: <T>(event: `singer:${string}`, payload: unknown = null) => call<T>(event, payload),
+		/** This phone's buzz when its song is next (see src/lib/server/nextPush.ts). */
+		push: <T = undefined>(event: `push:${string}`, payload: unknown = null) => call<T>(event, payload),
 		/** Fire-and-forget, for events with no answer (the Sound tab's meter subscription).
 		 * Dropped while offline: the Sound tab subscribes again on reconnect. */
 		send: (event: string) => socket?.volatile.emit(event),

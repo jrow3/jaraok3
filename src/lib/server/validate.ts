@@ -104,3 +104,25 @@ export function toProgress(raw: unknown): { id: string; time: number; duration: 
 	if (id === null || !isSeconds(time) || !isSeconds(duration)) return null;
 	return { id, time, duration };
 }
+
+// The server sends to this address, so only the browsers' own push services are let
+// through: any other would let a phone point the server at a machine on the home network.
+const PUSH_HOSTS = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'web.push.apple.com', 'notify.windows.com'];
+const isPushHost = (host: string) => PUSH_HOSTS.some((pushHost) => host === pushHost || host.endsWith(`.${pushHost}`));
+
+function toPushEndpoint(value: unknown): string | null {
+	const endpoint = boundedString(value, 1, 1024);
+	if (!endpoint || !URL.canParse(endpoint)) return null;
+	const url = new URL(endpoint);
+	return url.protocol === 'https:' && url.port === '' && isPushHost(url.hostname) ? endpoint : null;
+}
+
+export function toPushSubscription(raw: unknown): { endpoint: string; keys: { p256dh: string; auth: string } } | null {
+	if (typeof raw !== 'object' || raw === null) return null;
+	const input = raw as Record<string, unknown>;
+	const keys = (typeof input.keys === 'object' && input.keys !== null ? input.keys : {}) as Record<string, unknown>;
+	const endpoint = toPushEndpoint(input.endpoint);
+	const p256dh = boundedString(keys.p256dh, 1, 256);
+	const auth = boundedString(keys.auth, 1, 64);
+	return endpoint && p256dh && auth ? { endpoint, keys: { p256dh, auth } } : null;
+}
