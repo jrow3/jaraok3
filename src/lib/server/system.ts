@@ -11,6 +11,12 @@ function systemState(io: Server): SystemState {
 	};
 }
 
+export function turnOffSystem(io: Server): void {
+	if (!readDisplayFlag()) return;
+	writeDisplayFlag(false);
+	io.to('control').emit('system', systemState(io));
+}
+
 // The System button: "on" counts only once a TV screen has actually connected,
 // and every host phone hears each change, so two phones never disagree. By the time
 // a socket's "disconnect" fires it has already left its rooms.

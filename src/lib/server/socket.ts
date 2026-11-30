@@ -12,7 +12,8 @@ import { verifyToken, COOKIE_NAME } from './auth';
 import { mayDo, cookieValue, ownerTagFor, grantedRole, type Caller, type PartyAction } from './permissions';
 import { toAddInput, toRequeueInput, toIdList, toId, toSinger, toUndoRemoval, toProgress, toPushSubscription } from './validate';
 import { reply } from './reply';
-import { attachSystem } from './system';
+import { attachSystem, turnOffSystem } from './system';
+import { idleTimer } from './idleTimer';
 import { readFeatures } from './features';
 import { createMixer, MIXER_EVENTS } from './mixer';
 import { mixerStore } from './mixerStore';
@@ -27,7 +28,9 @@ let io: Server | null = null;
 // Read at every song change, because the settings API saves it from another module instance.
 const party = new PartyState({ holdMs: () => songHoldMs(getDb()) });
 
-const currentDisplaySettings = () => displaySettings(getSettings(getDb()));
+const IDLE_OFF_MS = 12 * 60 * 60 * 1000;
+
+const currentDisplaySettings =() => displaySettings(getSettings(getDb()));
 
 // A feature switched off in .env still answers its events, so a page opened before the
 // switch gets a clear "disabled" instead of waiting out a timeout.
@@ -92,10 +95,15 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 	const server = new Server(httpServer, { path: '/ws', serveClient: false });
 	io = server;
 	const watchNextUp = createNextUpWatch();
+	// A TV left on after the party shuts itself off.
+	const touchIdle = features.isKioskOn
+		? idleTimer(IDLE_OFF_MS, () => safely('idle-off', () => turnOffSystem(server)))
+		: () => {};
 	// Every change goes through here, so whichever event started a hold (a song that
 	// ended, a skip, a song that failed) also schedules its end, and whichever moved a
 	// song up to next buzzes its singer's phone.
 	const broadcast = () => {
+		touchIdle();
 		const snapshot = party.snapshot();
 		io?.emit('state', snapshot);
 		mixer?.setStage(snapshot);
@@ -112,6 +120,8 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 
 	io.on('connection', (socket) => {
 		const caller = identify(socket);
+		// Anything a phone or the TV sends counts as someone still using it.
+		socket.onAny(touchIdle);
 		socket.join(caller.role);
 		socket.emit('hello', { ownerTag: caller.ownerTag, isHost: caller.isHost, role: caller.role });
 		socket.emit('state', party.snapshot());
