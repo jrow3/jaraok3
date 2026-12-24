@@ -19,7 +19,7 @@ that holds `docker-compose.yml`, since both read its `control/` folder. Run thes
 ## 1. Packages + a kiosk user
 
 ```bash
-sudo apt update && sudo apt install -y cage chromium inotify-tools
+sudo apt update && sudo apt install -y cage chromium inotify-tools curl
 # 'chromium-browser' on some distros — then edit ExecStart in the .service.
 sudo useradd -M -s /usr/sbin/nologin karaoke        # no-sudo session owner
 sudo usermod -aG video,input,render,tty karaoke     # seat/GPU/input access
