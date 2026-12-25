@@ -1,9 +1,9 @@
 import type { Server as HttpServer } from 'node:http';
 import type { Http2SecureServer } from 'node:http2';
 import { Server, type Socket } from 'socket.io';
-import { PartyState, type QueueItem } from './party';
+import { PartyState } from './party';
 import { completeDownload } from './downloads';
-import { recordPlay } from './playlog';
+import { logAdd, endHooks, currentNightStats } from './partyLog';
 import { findDownloaded } from './ytindex';
 import { getDb } from './db';
 import { songHoldMs, getSettings, displaySettings } from './settings';
@@ -22,7 +22,7 @@ import { holdTimer } from './holdTimer';
 // truth and broadcasts a fresh snapshot on each change.
 let io: Server | null = null;
 // Read at every song change, because the settings API saves it from another module instance.
-const party = new PartyState({ holdMs: () => songHoldMs(getDb()) });
+const party = new PartyState({ holdMs: () => songHoldMs(getDb()), ...endHooks });
 
 const currentDisplaySettings = () => displaySettings(getSettings(getDb()));
 
@@ -48,32 +48,6 @@ function identify(socket: Socket): Caller {
 	return { role, isHost, ownerTag: ownerTagFor(clientId) };
 }
 
-// Play-log: record every add for the recommender. A new `session` starts after a
-// >6h gap (delimits parties on a long-running server). Logging never breaks the party.
-const SESSION_GAP_MS = 6 * 60 * 60 * 1000;
-let session = `s${Date.now()}`;
-let lastAddAt = 0;
-function currentSession(): string {
-	const now = Date.now();
-	if (now - lastAddAt > SESSION_GAP_MS) session = `s${now}`;
-	lastAddAt = now;
-	return session;
-}
-function logAdd(item: Pick<QueueItem, 'songId' | 'artist' | 'title' | 'singer'>): void {
-	try {
-		recordPlay(getDb(), {
-			songId: item.songId ?? null,
-			artist: item.artist,
-			title: item.title,
-			singer: item.singer,
-			session: currentSession()
-		});
-	} catch (error) {
-		// Logging must never disrupt playback.
-		console.error('[karaoke] could not record a play:', error);
-	}
-}
-
 async function safely(label: string, run: () => unknown, onError?: () => void): Promise<void> {
 	try {
 		await run();
@@ -88,6 +62,10 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 	const features = readFeatures();
 	const server = new Server(httpServer, { path: '/ws', serveClient: false });
 	io = server;
+	// The night's stats change only when a song ends or a skip is undone, and only TVs show them.
+	const sendStats = (to: { emit: (event: string, payload: unknown) => unknown }) =>
+		safely('night-stats', () => to.emit('night-stats', currentNightStats()));
+	let statsSungCount = 0;
 	// Every change goes through here, so whichever event started a hold (a song that
 	// ended, a skip, a song that failed) also schedules its end.
 	const broadcast = () => {
@@ -95,6 +73,10 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 		io?.emit('state', snapshot);
 		mixer?.setStage(snapshot);
 		if (snapshot.hold) endHoldLater(snapshot.hold.until);
+		if (snapshot.sungCount !== statsSungCount) {
+			statsSungCount = snapshot.sungCount;
+			sendStats(server.to('display'));
+		}
 	};
 	const endHoldLater = holdTimer(party, broadcast);
 	// TVs follow the host's display choices as they're saved, without a reload.
@@ -108,7 +90,10 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 		socket.join(caller.role);
 		socket.emit('hello', { ownerTag: caller.ownerTag, isHost: caller.isHost, role: caller.role });
 		socket.emit('state', party.snapshot());
-		if (caller.role === 'display') safely('display-settings', () => socket.emit('display-settings', currentDisplaySettings()));
+		if (caller.role === 'display') {
+			safely('display-settings', () => socket.emit('display-settings', currentDisplaySettings()));
+			sendStats(socket);
+		}
 		if (features.isKioskOn) attachSystem(server, socket, caller);
 		else refuseAll(socket, ['system:power']);
 		if (mixer) mixer.attach(socket, caller);

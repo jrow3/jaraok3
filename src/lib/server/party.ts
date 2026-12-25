@@ -21,10 +21,14 @@ const NEAR_END_SECONDS = 45;
 type StageOutcome = Extract<SongOutcome, 'sung' | 'skipped' | 'failed'>;
 type RemovalOutcome = Extract<SongOutcome, 'removed' | 'failed'>;
 
-export interface PartyTiming {
+export interface PartyHooks {
 	/** The host's pause between songs, read at each song change. None when left out. */
 	holdMs?: () => number;
 	now?: () => number;
+	/** A song left the stage; `seconds` is how far in, when the TV reported it. */
+	onEnd?: (item: QueueItem, outcome: StageOutcome, seconds: number | null) => void;
+	/** The host undid a skip: that song's end didn't happen after all. */
+	onUnend?: (id: string) => void;
 }
 
 // Server-side source of truth for the running party: the waiting queue, the
@@ -46,7 +50,7 @@ export class PartyState {
 	// alone can't tell unskip that the stage has moved on since the skip.
 	private isSkipUndoClosed = false;
 
-	constructor(private readonly timing: PartyTiming = {}) {}
+	constructor(private readonly hooks: PartyHooks = {}) {}
 
 	// Far past any real party; it stops a script from queueing without end. Only adds check
 	// it: requeue and undo are host-only, and trusted to go past it.
@@ -124,6 +128,7 @@ export class PartyState {
 		this.history = this.history.slice(1);
 		this.ended = this.ended.filter((ended) => ended.id !== id);
 		this.sungCount--;
+		this.hooks.onUnend?.(id);
 		this.playKey++;
 		this.playing = true;
 		this.hold = null;
@@ -155,6 +160,7 @@ export class PartyState {
 			// A song that never played isn't one sung tonight; a skip still had a singer.
 			if (outcome !== 'failed') this.sungCount++;
 			this.recordEnd(this.current, outcome);
+			this.hooks.onEnd?.(this.current, outcome, this.secondsIn(outcome));
 		}
 		return this.promoteNext(hadSong);
 	}
@@ -196,6 +202,12 @@ export class PartyState {
 	// The TV's latest place in the song on stage; a report for any other song is stale.
 	noteProgress(id: string, time: number, duration: number): void {
 		if (this.current?.id === id) this.progress = { id, time, duration };
+	}
+
+	private secondsIn(outcome: StageOutcome): number | null {
+		const progress = this.progress;
+		if (!progress || progress.id !== this.current?.id) return null;
+		return outcome === 'sung' && this.isNearEnd() ? progress.duration : progress.time;
 	}
 
 	isNearEnd(): boolean {
@@ -289,9 +301,9 @@ export class PartyState {
 	// B5: a song that follows another waits, paused, while the TV shows who's up, so
 	// the next singer can get to the mic. An idle party's first song starts at once.
 	private startHold(next: QueueItem): void {
-		const delayMs = this.timing.holdMs?.() ?? 0;
+		const delayMs = this.hooks.holdMs?.() ?? 0;
 		if (delayMs <= 0) return;
-		const now = this.timing.now ?? Date.now;
+		const now = this.hooks.now ?? Date.now;
 		const { singer, title, artist, theme } = next;
 		this.hold = { until: now() + delayMs, next: { singer, title, artist, theme } };
 		this.playing = false;
