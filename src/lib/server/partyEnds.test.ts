@@ -51,4 +51,17 @@ describe('PartyState end hooks', () => {
 		expect(party.unskip(first.id)).toBe(true);
 		expect(unends).toEqual([first.id]);
 	});
+
+	test('ending the night forgets what was sung, but not what is on stage or waiting', () => {
+		const first = party.addOrStart(local('Voh', 'One'));
+		party.add(local('XTINE', 'Two'));
+		party.add(local('JR3', 'Three'));
+		party.nextFrom(first.id, 'skipped');
+		party.endNight();
+		const snapshot = party.snapshot();
+		expect(snapshot).toMatchObject({ sungCount: 0, sung: [], ended: [], history: [] });
+		expect(snapshot.current?.title).toBe('Two');
+		expect(snapshot.queue.map((item) => item.title)).toEqual(['Three']);
+		expect(party.unskip(first.id)).toBe(false);
+	});
 });

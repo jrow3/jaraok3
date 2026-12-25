@@ -253,6 +253,16 @@ export class PartyState {
 		if (this.current === null) this.advance();
 	}
 
+	// The party went quiet long enough to be over: what was sung tonight stops counting,
+	// so the TV's tally, guests' finished songs and suggestions start fresh next time.
+	endNight(): void {
+		this.sungCount = 0;
+		this.sung = [];
+		this.ended = [];
+		this.history = [];
+		this.isSkipUndoClosed = true;
+	}
+
 	// Pressing Play during a hold starts the song now.
 	play(): void {
 		if (!this.current) return;

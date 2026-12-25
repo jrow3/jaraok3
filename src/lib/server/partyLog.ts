@@ -49,3 +49,13 @@ export const endHooks: Pick<PartyHooks, 'onEnd' | 'onUnend'> = {
 };
 
 export const currentNightStats = () => nightStats(getDb(), sessions.peek());
+
+// Read while the server starts, where a database it can't open must not stop the party.
+export function nightEndsAt(): number | null {
+	try {
+		return sessions.endsAt();
+	} catch (error) {
+		console.error('[karaoke] could not read when the party ends:', error);
+		return null;
+	}
+}

@@ -29,6 +29,10 @@ export function createSessions(getDb: () => Database.Database) {
 			seed();
 			if (!session || now - lastActivityAt > SESSION_GAP_MS) return null;
 			return session;
+		},
+		/** When the running party ends if nothing else happens; null when none is running. */
+		endsAt(now: number = Date.now()): number | null {
+			return this.peek(now) === null ? null : lastActivityAt + SESSION_GAP_MS + 1;
 		}
 	};
 }

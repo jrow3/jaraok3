@@ -3,7 +3,8 @@ import type { Http2SecureServer } from 'node:http2';
 import { Server, type Socket } from 'socket.io';
 import { PartyState } from './party';
 import { completeDownload } from './downloads';
-import { logAdd, endHooks, currentNightStats } from './partyLog';
+import { logAdd, endHooks, currentNightStats, nightEndsAt } from './partyLog';
+import { nightTimer } from './nightTimer';
 import { findDownloaded } from './ytindex';
 import { getDb } from './db';
 import { songHoldMs, getSettings, displaySettings } from './settings';
@@ -77,8 +78,17 @@ export function attachSocket(httpServer: HttpServer | Http2SecureServer): Server
 			statsSungCount = snapshot.sungCount;
 			sendStats(server.to('display'));
 		}
+		scheduleNightEnd();
 	};
 	const endHoldLater = holdTimer(party, broadcast);
+	// A TV left on all night would otherwise keep last night's cards and tally into the next day.
+	const scheduleNightEnd = nightTimer(nightEndsAt, () => {
+		party.endNight();
+		statsSungCount = 0;
+		broadcast();
+		sendStats(server.to('display'));
+	});
+	scheduleNightEnd();
 	// TVs follow the host's display choices as they're saved, without a reload.
 	onSettingsSaved(() =>
 		safely('display-settings', () => server.to('display').emit('display-settings', currentDisplaySettings()))

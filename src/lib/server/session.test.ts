@@ -44,4 +44,13 @@ describe('sessions', () => {
 		expect(sessions.peek(NOW)).toBe('s-party');
 		expect(sessions.peek(NOW + 5 * HOUR)).toBeNull();
 	});
+
+	test('the running party ends a gap after its last activity, then there is none', () => {
+		logged('s-party', NOW - 2 * HOUR);
+		const sessions = createSessions(() => db);
+		const endsAt = sessions.endsAt(NOW)!;
+		expect(endsAt).toBeGreaterThan(NOW + 3 * HOUR);
+		expect(sessions.peek(endsAt)).toBeNull();
+		expect(sessions.endsAt(endsAt)).toBeNull();
+	});
 });
