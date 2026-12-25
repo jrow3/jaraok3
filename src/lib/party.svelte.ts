@@ -1,6 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { browser } from '$app/environment';
-import type { PartySnapshot, AddInput, QueueItem, AckResult, SystemState, DisplaySettings, SongOutcome } from './types';
+import type { PartySnapshot, AddInput, QueueItem, AckResult, SystemState, DisplaySettings, SongOutcome, NightStat } from './types';
 import { DEFAULT_TV_THEME } from './themes/themes';
 
 export type { PartySnapshot, AddInput, QueueItem };
@@ -73,6 +73,7 @@ export function connectParty(role: Role, initialDisplay: DisplaySettings = DEFAU
 	let grantedRole = $state<Role | null>(null);
 	let system = $state<SystemState | null>(null);
 	let display = $state<DisplaySettings>(initialDisplay);
+	let nightStats = $state<NightStat[]>([]);
 	let socket: Socket | null = null;
 
 	if (browser) {
@@ -90,6 +91,7 @@ export function connectParty(role: Role, initialDisplay: DisplaySettings = DEFAU
 		});
 		socket.on('system', (next: SystemState) => (system = next));
 		socket.on('display-settings', (next: DisplaySettings) => (display = next));
+		socket.on('night-stats', (next: NightStat[]) => (nightStats = next));
 		socket.on('state', (next: PartySnapshot) => {
 			state = next;
 			received = true;
@@ -136,6 +138,10 @@ export function connectParty(role: Role, initialDisplay: DisplaySettings = DEFAU
 		/** The host's TV choices, sent to TV (`display`) pages only; the defaults until the server says. */
 		get display() {
 			return display;
+		},
+		/** The night's stats, sent to TV (`display`) pages only; empty until there's a night to sum up. */
+		get nightStats() {
+			return nightStats;
 		},
 		isMine: (item: QueueItem | null | undefined) => !!item && !!ownerTag && item.owner === ownerTag,
 		add: (input: AddInput) => call<QueueItem>('queue:add', withPhoneTheme(role, input)),

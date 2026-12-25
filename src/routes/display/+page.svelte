@@ -42,7 +42,7 @@
 			movedAhead={movedAhead.note}
 		/>
 	{:else}
-		<TvIdle snapshot={party.state} join={data.join} />
+		<TvIdle snapshot={party.state} join={data.join} stats={party.nightStats} />
 	{/if}
 </main>
 
