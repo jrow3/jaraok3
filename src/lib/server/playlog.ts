@@ -32,6 +32,17 @@ export function recordPlay(
 	).run(entry.songId ?? null, entry.artist, entry.title, entry.singer, entry.session, at);
 }
 
+export function latestPlay(db: Database.Database): { session: string; addedAt: number } | null {
+	ensure(db);
+	const row = db.prepare('SELECT session, added_at AS addedAt FROM plays ORDER BY added_at DESC LIMIT 1').get();
+	return (row as { session: string; addedAt: number } | undefined) ?? null;
+}
+
+export function allPlays(db: Database.Database): { singer: string; session: string }[] {
+	ensure(db);
+	return db.prepare('SELECT singer, session FROM plays').all() as { singer: string; session: string }[];
+}
+
 // Most-added local songs in the last `days` — the "trending at your parties" signal.
 export function trending(
 	db: Database.Database,

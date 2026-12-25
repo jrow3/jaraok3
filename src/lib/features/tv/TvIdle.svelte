@@ -1,12 +1,13 @@
 <script lang="ts">
-	import type { PartySnapshot } from '$lib/types';
+	import type { PartySnapshot, NightStat } from '$lib/types';
 	import type { JoinLink } from './joinLink';
 	import { sungLabel, downloadingLabel } from './idleText';
 	import Wordmark from '$lib/components/ui/Wordmark.svelte';
 	import JoinQr from './JoinQr.svelte';
+	import TvStats from './TvStats.svelte';
 	import BackdropFlourish from '$lib/themes/flourishes/BackdropFlourish.svelte';
 
-	let { snapshot, join }: { snapshot: PartySnapshot; join: JoinLink } = $props();
+	let { snapshot, join, stats }: { snapshot: PartySnapshot; join: JoinLink; stats: NightStat[] } = $props();
 
 	let downloading = $derived(downloadingLabel(snapshot.queue));
 </script>
@@ -20,7 +21,10 @@
 	{#if downloading}
 		<p class="downloading"><span class="spin"></span>{downloading}</p>
 	{/if}
-	{#if snapshot.sungCount > 0}
+	<!-- The stats count the songs sung themselves, so the ticker only covers a night too young for them. -->
+	{#if stats.length > 0}
+		<TvStats {stats} />
+	{:else if snapshot.sungCount > 0}
 		<p class="ticker"><b>Tonight</b> · {sungLabel(snapshot.sungCount)}</p>
 	{/if}
 </div>

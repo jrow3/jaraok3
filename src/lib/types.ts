@@ -34,6 +34,16 @@ export interface PartyHold {
 	next: Pick<QueueItem, 'singer' | 'title' | 'artist' | 'theme'>;
 }
 
+/** One card of the night's stats on the idle TV (src/lib/server/stats/nightStats.ts). */
+export interface NightStat {
+	key: string;
+	label: string;
+	value: string;
+	detail?: string;
+	/** A clock time (epoch ms) for the TV to show in its own time zone in place of `value`: the server runs in UTC. */
+	at?: number;
+}
+
 export interface PartySnapshot {
 	current: QueueItem | null;
 	isPlaying: boolean;
